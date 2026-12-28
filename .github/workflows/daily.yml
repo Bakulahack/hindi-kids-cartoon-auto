@@ -1,3 +1,4 @@
+
 name: Hindi Kids Cartoon Automation
 
 on:
@@ -6,12 +7,34 @@ on:
     - cron: "0 3 * * *"
     - cron: "0 10 * * *"
 
+permissions:
+  contents: write
+
 jobs:
-  setup:
+  generate-story:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check automation
-        run: echo "Hindi Kids Cartoon Automation is ready!"
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate Hindi story
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python main.py
+
+      - name: Save generated story
+        run: |
+          git config user.name "Cartoon Bot"
+          git config user.email "bot@example.com"
+          git add stories/
+          git diff --cached --quiet || git commit -m "Generate Hindi cartoon story"
+          git push
