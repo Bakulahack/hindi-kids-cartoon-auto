@@ -1,0 +1,17 @@
+name: Hindi Kids Cartoon Automation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
+    - cron: "0 10 * * *"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check automation
+        run: echo "Hindi Kids Cartoon Automation is ready!"
