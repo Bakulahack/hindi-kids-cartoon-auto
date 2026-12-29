@@ -8,8 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 API_KEY = os.environ.get("GEMINI_API_KEY")
-MODEL = "gemini-3.8-flash"
-
+MODEL = "gemini-3.5-flash-lite"
 PROMPT = """
 बच्चों के लिए एक बिल्कुल नई, मजेदार और शिक्षाप्रद हिंदी
 कार्टून कहानी लिखो।
