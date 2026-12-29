@@ -136,8 +136,7 @@ def main():
         "-vf", "scale=1280:720,format=yuv420p",
         "-c:v", "libx264",
         "-preset", "ultrafast",
-        "-c:a", "aac",
-        "-b:a", "128k",
+        "-filter:a", "atempo=1.15",
         "-shortest",
         str(video)
     ], check=True)
