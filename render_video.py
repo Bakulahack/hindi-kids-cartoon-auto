@@ -1,13 +1,18 @@
 
-
 import subprocess
 import textwrap
+import asyncio
 from pathlib import Path
 from datetime import datetime
+
+import edge_tts
 from PIL import Image, ImageDraw, ImageFont
 
 WIDTH, HEIGHT = 1280, 720
-SPEECH_SPEED = 1.15
+VOICE = "hi-IN-SwaraNeural"
+VOICE_RATE = "+0%"
+VOICE_PITCH = "+0Hz"
+
 
 def get_font(size):
     paths = [
@@ -31,8 +36,10 @@ def draw_center(draw, text, y, font, fill):
 def draw_visual(draw, text, index):
     lower = text.lower()
 
-    # Maths: counting and numbers
-    if any(word in lower for word in ["गिनती", "जोड़", "घटाव", "संख्या", "गणित"]):
+    # Maths
+    if any(word in lower for word in [
+        "गिनती", "जोड़", "घटाव", "संख्या", "गणित"
+    ]):
         draw.rounded_rectangle(
             (390, 170, 890, 420),
             radius=35,
@@ -55,8 +62,10 @@ def draw_visual(draw, text, index):
             get_font(48), (30, 70, 130)
         )
 
-    # Alphabet
-    elif any(word in lower for word in ["वर्णमाला", "अक्षर", "alphabet", "अ आ", "क ख"]):
+    # Hindi and English alphabet
+    elif any(word in lower for word in [
+        "वर्णमाला", "अक्षर", "alphabet", "अ आ", "क ख"
+    ]):
         letters = ["अ", "आ", "इ", "ई", "क", "ख"]
         letter = letters[index % len(letters)]
 
@@ -79,7 +88,9 @@ def draw_visual(draw, text, index):
         )
 
     # Animals
-    elif any(word in lower for word in ["जानवर", "शेर", "हाथी", "बिल्ली", "कुत्ता", "गाय"]):
+    elif any(word in lower for word in [
+        "जानवर", "शेर", "हाथी", "बिल्ली", "कुत्ता", "गाय"
+    ]):
         draw.ellipse(
             (500, 180, 780, 440),
             fill=(245, 185, 95),
@@ -103,36 +114,71 @@ def draw_visual(draw, text, index):
         draw.ellipse((685, 270, 720, 305), fill="black")
         draw.ellipse((610, 325, 675, 365), fill=(220, 90, 90))
 
-    # Solar system and space
-    elif any(word in lower for word in ["सौरमंडल", "ग्रह", "सूर्य", "पृथ्वी", "चंद्रमा", "अंतरिक्ष"]):
-        draw.ellipse((550, 170, 730, 350), fill=(255, 190, 35))
+    # Solar system
+    elif any(word in lower for word in [
+        "सौरमंडल", "ग्रह", "सूर्य", "पृथ्वी", "चंद्रमा", "अंतरिक्ष"
+    ]):
+        draw.ellipse(
+            (550, 170, 730, 350),
+            fill=(255, 190, 35)
+        )
 
-        draw.ellipse((390, 180, 880, 470), outline=(100, 100, 140), width=4)
+        draw.ellipse(
+            (390, 180, 880, 470),
+            outline=(100, 100, 140),
+            width=4
+        )
+
         draw.ellipse((450, 240, 510, 300), fill=(70, 140, 230))
         draw.ellipse((790, 330, 850, 390), fill=(190, 100, 80))
         draw.ellipse((600, 70, 650, 120), fill=(170, 120, 210))
 
     # Plants
-    elif any(word in lower for word in ["पेड़", "पौधे", "पत्ते", "प्रकृति", "बीज"]):
-        draw.rectangle((590, 340, 690, 455), fill=(155, 85, 45))
-        draw.rectangle((630, 210, 650, 370), fill=(70, 130, 65))
+    elif any(word in lower for word in [
+        "पेड़", "पौधे", "पत्ते", "प्रकृति", "बीज"
+    ]):
+        draw.rectangle(
+            (590, 340, 690, 455),
+            fill=(155, 85, 45)
+        )
+
+        draw.rectangle(
+            (630, 210, 650, 370),
+            fill=(70, 130, 65)
+        )
 
         draw.ellipse((490, 180, 650, 320), fill=(60, 170, 85))
         draw.ellipse((640, 170, 800, 310), fill=(65, 185, 95))
         draw.ellipse((555, 100, 720, 260), fill=(50, 155, 75))
 
     # Body and health
-    elif any(word in lower for word in ["शरीर", "आंख", "आँख", "हाथ", "पैर", "स्वच्छता"]):
-        draw.ellipse((565, 130, 715, 280), fill=(245, 195, 155))
+    elif any(word in lower for word in [
+        "शरीर", "आंख", "आँख", "हाथ", "पैर", "स्वच्छता"
+    ]):
+        draw.ellipse(
+            (565, 130, 715, 280),
+            fill=(245, 195, 155)
+        )
+
         draw.rounded_rectangle(
             (555, 280, 725, 460),
             radius=45,
             fill=(80, 145, 220)
         )
-        draw.line((555, 320, 420, 430), fill=(245, 195, 155), width=35)
-        draw.line((725, 320, 860, 430), fill=(245, 195, 155), width=35)
 
-    # General learning illustration
+        draw.line(
+            (555, 320, 420, 430),
+            fill=(245, 195, 155),
+            width=35
+        )
+
+        draw.line(
+            (725, 320, 860, 430),
+            fill=(245, 195, 155),
+            width=35
+        )
+
+    # General learning
     else:
         draw.rounded_rectangle(
             (420, 160, 860, 440),
@@ -161,15 +207,31 @@ def make_scene(text, index, folder):
         (220, 195, 245)
     ]
 
-    img = Image.new("RGB", (WIDTH, HEIGHT), colors[index % 4])
+    img = Image.new(
+        "RGB",
+        (WIDTH, HEIGHT),
+        colors[index % 4]
+    )
+
     draw = ImageDraw.Draw(img)
 
-    # Sun and green ground
-    draw.ellipse((1040, 45, 1160, 165), fill=(255, 215, 65))
-    draw.ellipse((-100, 540, 650, 900), fill=(85, 175, 105))
-    draw.ellipse((650, 540, 1400, 900), fill=(65, 155, 85))
+    # Sun and ground
+    draw.ellipse(
+        (1040, 45, 1160, 165),
+        fill=(255, 215, 65)
+    )
 
-    # Scene heading
+    draw.ellipse(
+        (-100, 540, 650, 900),
+        fill=(85, 175, 105)
+    )
+
+    draw.ellipse(
+        (650, 540, 1400, 900),
+        fill=(65, 155, 85)
+    )
+
+    # Heading
     draw.rounded_rectangle(
         (40, 25, 1240, 105),
         radius=25,
@@ -177,8 +239,11 @@ def make_scene(text, index, folder):
     )
 
     draw_center(
-        draw, "आओ सीखें और खेलें!", 35,
-        get_font(42), (35, 75, 145)
+        draw,
+        "आओ सीखें और खेलें!",
+        35,
+        get_font(42),
+        (35, 75, 145)
     )
 
     # Educational illustration
@@ -199,7 +264,13 @@ def make_scene(text, index, folder):
     y = 505
 
     for line in lines:
-        draw_center(draw, line, y, font, (25, 35, 55))
+        draw_center(
+            draw,
+            line,
+            y,
+            font,
+            (25, 35, 55)
+        )
         y += 40
 
     path = folder / f"scene_{index:03d}.jpg"
@@ -208,14 +279,29 @@ def make_scene(text, index, folder):
     return path
 
 
+async def make_voice(story, audio):
+    communicate = edge_tts.Communicate(
+        text=story,
+        voice=VOICE,
+        rate=VOICE_RATE,
+        pitch=VOICE_PITCH
+    )
+
+    await communicate.save(str(audio))
+
+
 def main():
     stories = sorted(Path("stories").glob("*.txt"))
 
     if not stories:
-        raise RuntimeError("stories folder में कोई कहानी नहीं मिली")
+        raise RuntimeError(
+            "stories folder में कोई कहानी नहीं मिली"
+        )
 
     story_file = stories[-1]
-    story = story_file.read_text(encoding="utf-8").strip()
+    story = story_file.read_text(
+        encoding="utf-8"
+    ).strip()
 
     if len(story) < 100:
         raise RuntimeError("कहानी बहुत छोटी है")
@@ -240,9 +326,9 @@ def main():
             for i in range(0, len(story), 250)
         ]
 
-    # बहुत ज्यादा छोटी स्लाइड बनाने से बचें
     if len(paragraphs) > 25:
         size = (len(paragraphs) + 24) // 25
+
         paragraphs = [
             " ".join(paragraphs[i:i + size])
             for i in range(0, len(paragraphs), size)
@@ -252,19 +338,15 @@ def main():
 
     for i, paragraph in enumerate(paragraphs):
         print("शैक्षिक दृश्य बना रहा है:", i + 1)
-        scenes.append(make_scene(paragraph, i, work))
+        scenes.append(
+            make_scene(paragraph, i, work)
+        )
 
-    print("हिंदी आवाज़ बनाई जा रही है...")
+    print("प्राकृतिक हिंदी महिला आवाज़ बनाई जा रही है...")
 
     audio = work / "voice.mp3"
 
-    from gtts import gTTS
-
-    gTTS(
-        text=story,
-        lang="hi",
-        slow=False
-    ).save(str(audio))
+    asyncio.run(make_voice(story, audio))
 
     probe = subprocess.check_output([
         "ffprobe",
@@ -275,7 +357,8 @@ def main():
     ], text=True)
 
     duration = float(probe.strip())
-    scene_duration = duration / SPEECH_SPEED / len(scenes)
+
+    scene_duration = duration / len(scenes)
 
     concat_file = work / "scenes.txt"
 
@@ -292,7 +375,7 @@ def main():
 
     video = output_folder / filename
 
-    print("पढ़ाई वाला वीडियो तैयार हो रहा है...")
+    print("वीडियो तैयार हो रहा है...")
 
     subprocess.run([
         "ffmpeg",
@@ -307,12 +390,12 @@ def main():
         "-preset", "ultrafast",
         "-c:a", "aac",
         "-b:a", "128k",
-        "-filter:a", "atempo=1.15",
         "-shortest",
         str(video)
     ], check=True)
 
     print("वीडियो सफलतापूर्वक बना:", video)
+    print("आवाज:", VOICE)
 
 
 if __name__ == "__main__":
