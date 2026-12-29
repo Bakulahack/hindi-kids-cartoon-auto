@@ -120,7 +120,7 @@ def main():
         for scene in scenes:
             f.write(f"file '{scene.resolve()}'\n")
             f.write(f"duration {scene_duration:.4f}\n")
-        f.write(f"file '{scenes[-1].resolve()}'\n")
+   scene_duration = duration / 1.15 / len(scenes)    f.write(f"file '{scenes[-1].resolve()}'\n")
 
     filename = datetime.now().strftime("cartoon_%Y%m%d_%H%M%S.mp4")
     video = output_folder / filename
