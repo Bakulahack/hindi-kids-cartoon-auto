@@ -1,6 +1,7 @@
 
 import os
 import json
+import time
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone
@@ -50,30 +51,38 @@ def generate_story():
         method="POST"
     )
 
-    try:
-        with urllib.request.urlopen(request, timeout=180) as response:
-            result = json.loads(response.read().decode("utf-8"))
+    for attempt in range(1, 4):
+        try:
+            print(f"Gemini से कहानी बनाने की कोशिश {attempt}/3")
 
-        story = result["candidates"][0]["content"]["parts"][0]["text"]
+            with urllib.request.urlopen(request, timeout=180) as response:
+                result = json.loads(response.read().decode("utf-8"))
 
-        folder = Path("stories")
-        folder.mkdir(parents=True, exist_ok=True)
+            story = result["candidates"][0]["content"]["parts"][0]["text"]
 
-        filename = datetime.now(timezone.utc).strftime(
-            "story_%Y%m%d_%H%M%S.txt"
-        )
+            folder = Path("stories")
+            folder.mkdir(parents=True, exist_ok=True)
 
-        (folder / filename).write_text(story, encoding="utf-8")
+            filename = datetime.now(timezone.utc).strftime(
+                "story_%Y%m%d_%H%M%S.txt"
+            )
 
-        print("कहानी सफलतापूर्वक सेव हो गई:", filename)
+            (folder / filename).write_text(story, encoding="utf-8")
 
-    except urllib.error.HTTPError as error:
-        details = error.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Gemini API Error: {details}") from error
+            print("कहानी सफलतापूर्वक सेव हो गई:", filename)
+            return
+
+        except urllib.error.HTTPError as error:
+            details = error.read().decode("utf-8", errors="replace")
+
+            if error.code in (429, 500, 502, 503, 504) and attempt < 3:
+                print("Gemini सर्वर व्यस्त है। 20 सेकंड बाद फिर कोशिश होगी।")
+                time.sleep(20)
+                continue
+
+            raise RuntimeError(f"Gemini API Error: {details}") from error
+
+    raise RuntimeError("तीन कोशिशों के बाद भी कहानी नहीं बन पाई।")
 
 if __name__ == "__main__":
     generate_story()
-
-     
-
-    
