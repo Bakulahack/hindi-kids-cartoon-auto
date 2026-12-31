@@ -2,6 +2,8 @@
 import os
 import glob
 import sys
+import json
+
 from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
@@ -15,7 +17,10 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
 
 def find_video():
-    files = glob.glob("**/*.mp4", recursive=True)
+    files = glob.glob("videos/*.mp4")
+
+    if not files:
+        files = glob.glob("**/*.mp4", recursive=True)
 
     if not files:
         raise FileNotFoundError("No MP4 video found!")
@@ -23,7 +28,58 @@ def find_video():
     return max(files, key=os.path.getmtime)
 
 
+def find_metadata():
+    files = glob.glob("stories/metadata_*.json")
+
+    if not files:
+        raise FileNotFoundError("SEO metadata file not found!")
+
+    return max(files, key=os.path.getmtime)
+
+
+def load_metadata():
+    metadata_file = find_metadata()
+
+    with open(metadata_file, "r", encoding="utf-8") as file:
+        data = json.load(file)
+
+    title = str(data["title"]).strip()[:100]
+    description = str(data["description"]).strip()
+
+    hashtags = data.get("hashtags", [])
+    tags = data.get("tags", [])
+
+    hashtags = [
+        str(tag).strip()
+        for tag in hashtags
+        if str(tag).strip().startswith("#")
+    ][:15]
+
+    tags = [
+        str(tag).strip()
+        for tag in tags
+        if str(tag).strip()
+    ]
+
+    hashtag_text = " ".join(hashtags)
+
+    if hashtag_text:
+        description += "\n\n" + hashtag_text
+
+    # YouTube video tags: combined length limited to 500 characters
+    final_tags = []
+    total_length = 0
+
+    for tag in tags:
+        if total_length + len(tag) + 1 <= 500:
+            final_tags.append(tag)
+            total_length += len(tag) + 1
+
+    return title, description[:5000], final_tags
+
+
 def upload_video():
+
     credentials = Credentials(
         token=None,
         refresh_token=REFRESH_TOKEN,
@@ -43,26 +99,18 @@ def upload_video():
 
     video_path = find_video()
 
-    title = os.environ.get(
-        "VIDEO_TITLE",
-        "Hindi Kids Cartoon | Educational Story"
-    )
+    title, description, tags = load_metadata()
 
-    description = os.environ.get(
-        "VIDEO_DESCRIPTION",
-        "बच्चों के लिए मजेदार हिंदी एजुकेशनल कार्टून।"
-    )
+    print("VIDEO:", video_path)
+    print("TITLE:", title)
+    print("TAGS:", tags)
 
     body = {
         "snippet": {
             "title": title,
             "description": description,
             "categoryId": "27",
-            "tags": [
-                "Hindi Cartoon",
-                "Kids Learning",
-                "Educational Video"
-            ]
+            "tags": tags
         },
         "status": {
             "privacyStatus": "private",
@@ -89,7 +137,9 @@ def upload_video():
 
         if status:
             print(
-                f"Upload progress: {int(status.progress() * 100)}%"
+                "Upload progress:",
+                int(status.progress() * 100),
+                "%"
             )
 
     print("UPLOAD SUCCESSFUL!")
