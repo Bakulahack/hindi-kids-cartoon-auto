@@ -1,5 +1,4 @@
 
-
 name: Hindi Kids Cartoon Automation
 
 on:
@@ -12,8 +11,9 @@ permissions:
   contents: write
 
 jobs:
-  generate-story:
+  generate-and-upload:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
 
     steps:
       - name: Checkout repository
@@ -30,7 +30,9 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-noto-core
 
       - name: Install Python dependencies
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
       - name: Generate Hindi story
         env:
@@ -40,10 +42,20 @@ jobs:
       - name: Create cartoon video
         run: python render_video.py
 
-      - name: Save story and video
+      - name: Save story and video to GitHub
         run: |
           git config user.name "Cartoon Bot"
           git config user.email "bot@example.com"
-          git add stories/ videos/*.mp4
+          git add stories/ videos/
           git diff --cached --quiet || git commit -m "Generate Hindi cartoon video"
           git push
+
+      - name: Upload video to YouTube
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python upload.py
+
+
+        
